@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="All apps and releases by Mushfiqur. Browse versions and download official builds.">
+<title>App Releases | Mushfiqur</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--panel:#161b22;--line:#30363d;--muted:#8b949e;--text:#e6edf3;--accent:#2f81f7;--green:#3fb950}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:46px 20px 30px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#161b22,#101b2d)}
+.wrap{max-width:1000px;margin:auto;padding:0 18px}h1{font-size:clamp(30px,5vw,44px);margin:0 0 8px}h2{font-size:20px;margin:0}.muted{color:var(--muted)}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+a{color:#58a6ff;text-decoration:none}a:hover{text-decoration:underline}.stats{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}.pill{border:1px solid var(--line);padding:5px 10px;border-radius:20px;color:var(--muted);font-size:13px}
+main{padding:28px 0 60px}.tools{display:flex;gap:10px;margin:0 0 20px}.tools input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;color:var(--text);font:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}.cardhead{display:flex;justify-content:space-between;gap:12px}.card h2{overflow-wrap:anywhere}.desc{color:var(--muted);min-height:44px;margin:10px 0}.meta{font-size:13px;color:var(--muted);margin:8px 0 14px}.btn{display:inline-block;background:var(--green);color:#07140a;font-weight:650;padding:8px 13px;border-radius:7px;margin:4px 6px 4px 0}.btn.secondary{background:#21262d;color:var(--text);border:1px solid var(--line)}details{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}summary{cursor:pointer;color:#c9d1d9}li{margin:8px 0}.empty{padding:35px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="top"><div><h1>App Releases</h1><div class="muted">A central place for all apps published by Mushfiqur.</div></div><a href="https://github.com/mdsabbirrajon75-code">GitHub Profile ↗</a></div>
+<div class="stats"><span class="pill" id="appCount">Loading apps…</span><span class="pill" id="updated">Checking latest releases</span><span class="pill">Automatic catalogue</span></div>
+</div></header>
+<main class="wrap">
+<div class="tools"><input id="search" type="search" placeholder="Search apps…" aria-label="Search apps"></div>
+<div id="apps" class="grid"><div class="empty">Loading published apps…</div></div>
+</main>
+<footer><div class="wrap">Release information is collected automatically from public GitHub repositories that have published releases. APK files are provided by each project's own GitHub Release.</div></footer>
+<script>
+const root=document.getElementById('apps'),search=document.getElementById('search');let catalogue=[];
+function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
+function render(){const q=search.value.trim().toLowerCase();root.replaceChildren();const list=catalogue.filter(a=>(a.name+' '+a.description).toLowerCase().includes(q));document.getElementById('appCount').textContent=list.length+' apps';if(!list.length){root.append(el('div','empty','No matching apps found.'));return}
+for(const app of list){const card=el('article','card'),head=el('div','cardhead'),left=el('div');left.append(el('h2','',app.name));left.append(el('div','meta',(app.language||'Software')+' · '+app.releases.length+' release(s)'));head.append(left);if(app.latest)head.append(el('span','pill',app.latest.tag_name||'Release'));card.append(head);card.append(el('p','desc',app.description||'No description provided.'));if(app.latest){const meta=el('div','meta','Published '+(app.latest.published_at?new Date(app.latest.published_at).toLocaleDateString():'date unavailable'));card.append(meta);const apk=(app.latest.assets||[]).filter(x=>x.name.toLowerCase().endsWith('.apk'));const assets=apk.length?apk:(app.latest.assets||[]);assets.forEach(x=>{const a=el('a','btn', 'Download '+x.name);a.href=x.browser_download_url;a.rel='noopener';card.append(a)});const notes=el('a','btn secondary','Release page ↗');notes.href=app.latest.html_url;notes.target='_blank';notes.rel='noopener';card.append(notes)}
+if(app.releases.length>1){const details=el('details'),summary=el('summary','', 'Older versions ('+(app.releases.length-1)+')');details.append(summary);const ul=el('ul');app.releases.slice(1).forEach(rel=>{const li=el('li'),a=el('a','',rel.tag_name+' — '+(rel.name||'Release'));a.href=rel.html_url;a.target='_blank';a.rel='noopener';li.append(a);(rel.assets||[]).filter(x=>x.name.toLowerCase().endsWith('.apk')).forEach(x=>{const dl=el('a','',' · '+x.name);dl.href=x.browser_download_url;li.append(dl)});ul.append(li)});details.append(ul);card.append(details)}root.append(card)}}
+search.addEventListener('input',render);
+fetch('./apps.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Catalogue not generated yet');return r.json()}).then(data=>{catalogue=data.apps||[];document.getElementById('updated').textContent='Updated '+new Date(data.generated_at).toLocaleString();render()}).catch(()=>{root.replaceChildren(el('div','empty','The app catalogue is being prepared. It will appear after the first GitHub Actions sync.'))});
+</script>
+</body></html>
